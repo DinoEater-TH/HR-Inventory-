@@ -517,7 +517,6 @@ function recordBatch(p) {
   const req = String(p.Requester || '').trim();
   const dept = p.Department || '';
   const note = p.Note || '';
-  const email = String(p.Email || '').trim();
   const result = [];
 
   // 1) รายการที่มีอยู่ในคลังแล้ว
@@ -559,6 +558,10 @@ function recordWithdrawalBatch(p) {
   setup();
   const list = p && Array.isArray(p.items) ? p.items : [];
   if (!list.length) throw Error('กรุณาเพิ่มรายการพัสดุอย่างน้อย 1 รายการ');
+  const email = String(p.Email||'').trim();
+  if (!email) throw Error('กรุณากรอกอีเมลผู้เบิก');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('รูปแบบอีเมลไม่ถูกต้อง');
+  if (PT_ALLOWED_EMAILS.indexOf(email) < 0) throw Error('อีเมลนี้ไม่มีสิทธิ์เบิกพัสดุ');
   const inv = rows_('Inventory');
   // รวมจำนวนของรายการเดียวกันกัน (กันนับซ้ำ)
   const agg = {};
@@ -577,7 +580,6 @@ function recordWithdrawalBatch(p) {
   const req = String(p.Requester || '').trim();
   const dept = p.Department || '';
   const note = p.Note || '';
-  const email = String(p.Email || '').trim();
   plan.forEach(function (row) {
     update_('Inventory', 'ItemID', row.item.ItemID, { Quantity: row.next, UpdatedAt: now });
     append_('Transactions', { TxnID: id_('TX'), Date: now, Type: 'OUT', ItemID: row.item.ItemID, Code: padCode_(row.item.Code), Name: row.item.Name, Quantity: row.q, Unit: row.item.Unit, Requester: req, Department: dept, Note: note, CreatedAt: now, BatchID: batchId, Email: email });
