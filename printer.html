@@ -1,0 +1,233 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&amp;display=swap" rel="stylesheet"><link rel="icon" type="image/png" href="assets/logo.png"><title>HR Inventory | แจ้งเติมเงิน Printer</title><style>
+*{box-sizing:border-box}button,input,select,textarea{font-family:inherit}body{margin:0;background:#f7f4f0;font:14px/1.5 "Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,"Segoe UI",Arial,sans-serif;color:#172033}
+header{background:linear-gradient(115deg,#3d0f06,#6d2313 46%,#9c3d1d);color:#fff;padding:18px 20px;text-align:center;border-bottom:3px solid #f09c18;position:relative;overflow:hidden}
+.hwrap{display:flex;align-items:center;justify-content:center;gap:13px;position:relative;z-index:1}.hlogo{width:50px;height:50px;border-radius:14px;background:#fff;padding:5px;object-fit:contain;box-shadow:0 10px 22px -12px rgba(0,0,0,.7);flex:0 0 auto}
+header h1{font-size:22px;margin:0 0 3px;text-align:left}header small{display:block;opacity:.85;font-size:12px;text-align:left}
+.wrap{max-width:760px;margin:16px auto;padding:0 12px 40px}
+.panel{background:#fff;border-radius:14px;padding:20px;box-shadow:0 3px 15px #17203312;margin-bottom:16px}
+h2.sec{font-size:15px;margin:0 0 10px;color:#8a4b00}
+label{display:block;font-size:12px;color:#64748b;margin:12px 0 4px}
+input,select,textarea{width:100%;border:1px solid #d4dbe8;border-radius:8px;padding:11px;font-size:15px;background:#fff}
+textarea{min-height:72px;resize:vertical}
+button{width:100%;border:0;border-radius:10px;background:#b44830;color:#fff;padding:13px;font-size:16px;cursor:pointer;margin-top:18px}
+button:disabled{background:#c9b8ae;cursor:not-allowed}
+.hint{font-size:12px;color:#64748b;margin-top:10px;text-align:center}
+.success{background:#e8f7ef;border:1px solid #9fd8b7;color:#078447;border-radius:10px;padding:12px;margin-bottom:14px;display:none;font-size:14px}
+.error{background:#fdecea;border:1px solid #f5c2c0;color:#b42318;border-radius:10px;padding:12px;margin-bottom:14px;display:none;font-size:14px}
+.amt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+.amt-grid button{margin-top:0;background:#fff7ef;color:#8a4b00;border:1px solid #f2d3b8;padding:10px 6px;font-size:14px;font-weight:700;border-radius:10px}
+.amt-grid button.on{background:#b44830;color:#fff;border-color:#b44830;box-shadow:0 6px 14px -8px rgba(180,72,48,.8)}
+.amt-grid button:hover{transform:translateY(-1px)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.req{color:#dc2626}
+.muted{color:#8a97a6;font-size:12px;font-weight:400}
+.recent h2{font-size:15px;margin:0 0 10px;color:#3d0f06}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:9px 8px;border-bottom:1px solid #edf0f5;text-align:left;vertical-align:top}
+th{color:#64748b;background:#fafbfe;white-space:nowrap}
+.empty{color:#64748b;text-align:center;padding:16px;font-size:13px}
+.badge{display:inline-block;background:#fff3df;color:#a15c00;border:1px solid #f6d9a6;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
+.link{color:#0b7c42;text-decoration:none;font-weight:600}
+.link:hover{text-decoration:underline}
+.back{display:inline-block;margin-top:10px;color:#fff;text-decoration:none;font-size:12px;opacity:.9}
+.back:hover{opacity:1;text-decoration:underline}
+.toprow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.refresh{width:auto;margin-top:0;background:#eef2f7;color:#334155;padding:9px 14px;font-size:13px;border:1px solid #d7deea}
+.saving{opacity:.75}
+@media(max-width:640px){.amt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.row2{grid-template-columns:1fr}.wrap{padding:0 10px 30px}.panel{padding:16px}td,th{padding:8px 6px}}
+</style></head><body>
+<header style="cursor:pointer" title="กลับหน้าแดชบอร์ด" onclick="location.href='index.html'">
+  <div class="hwrap">
+    <img src="assets/logo.png" alt="โลโก้" class="hlogo">
+    <div>
+      <h1>HR Inventory</h1>
+      <small>ระบบคลังพัสดุและครุภัณฑ์สำนักงาน กองบริหารงานบุคคล มข. &bull; แจ้งเติมเงิน Printer</small>
+      <a class="back" href="index.html" onclick="event.stopPropagation()">&larr; กลับหน้าแดชบอร์ด</a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="panel">
+    <div class="success" id="ok"></div>
+    <div class="error" id="err"></div>
+    <h2 class="sec">🖨️ แจ้งเติมเงิน Printer</h2>
+    <div class="hint" style="text-align:left;margin:0 0 6px">กรอกข้อมูลเพื่อแจ้งเติมเงิน Printer ระบบจะส่งข้อความแจ้งเตือนไป Google Chat และบันทึกประวัติแยกจากการยืม–คืนครุภัณฑ์</div>
+    <form id="f" onsubmit="return false">
+      <label>📧 อีเมลผู้ขอเติม <span class="req">*</span>
+        <input id="email" type="email" placeholder="name@kku.ac.th" autocomplete="email">
+      </label>
+      <div class="hint" style="text-align:left;margin-top:4px">ระบบอนุญาตเฉพาะอีเมลที่อยู่ในรายชื่อที่กำหนดเท่านั้น</div>
+      <label>👤 ชื่อผู้ขอเติม <span class="muted">(ไม่บังคับ)</span>
+        <input id="name" placeholder="ชื่อ-สกุล" autocomplete="name">
+      </label>
+
+      <label style="margin-bottom:0">💰 จำนวนเงินที่เติม <span class="req">*</span> <span class="muted">(เลือก 1 รายการ)</span></label>
+      <div class="amt-grid" id="amtGrid">
+        <button type="button" data-amt="500" onclick="pickAmount(500,this)">500 บาท</button>
+        <button type="button" data-amt="1000" onclick="pickAmount(1000,this)">1,000 บาท</button>
+        <button type="button" data-amt="1500" onclick="pickAmount(1500,this)">1,500 บาท</button>
+        <button type="button" data-amt="2000" onclick="pickAmount(2000,this)">2,000 บาท</button>
+      </div>
+
+      <label>💳 เงินเหลือเท่าไหร่ (บาท) <span class="muted">(ไม่บังคับ)</span>
+        <input id="remaining" type="number" min="0" step="1" inputmode="numeric" placeholder="เช่น 250">
+      </label>
+
+      <div class="row2">
+        <label>📅 วันที่ <span class="req">*</span>
+          <input id="date" type="date">
+        </label>
+        <label>🕒 เวลา <span class="req">*</span>
+          <input id="time" type="time">
+        </label>
+      </div>
+
+      <label>📝 หมายเหตุ <span class="muted">(ไม่บังคับ)</span>
+        <textarea id="note" placeholder="เช่น เติมเงิน Printer ชั้น 3"></textarea>
+      </label>
+
+      <button id="btn" type="button" onclick="submitTopup()">📨 ส่งแจ้งเติมเงิน</button>
+      <div class="hint">เมื่อกดส่ง ระบบจะบันทึกประวัติและแจ้งเตือนไป Google Chat ทันที</div>
+    </form>
+  </div>
+
+  <div class="panel recent">
+    <div class="toprow">
+      <div>
+        <h2>📜 ประวัติการแจ้งเติมเงิน Printer</h2>
+        <div class="muted" id="histMeta">กำลังโหลด...</div>
+      </div>
+      <button class="refresh" type="button" onclick="loadHistory()">↻ รีเฟรช</button>
+    </div>
+    <div id="hist" style="margin-top:12px"><div class="empty">กำลังโหลด...</div></div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script>
+var PT_ALLOWED_EMAILS = ['satkae@kku.ac.th','smanoo@kku.ac.th','bnichapa@kku.ac.th','ratcin@kku.ac.th','wanwti@kku.ac.th','pumisa@kku.ac.th','nongas@kku.ac.th','emchob@kku.ac.th','waruku@kku.ac.th','pongka@kku.ac.th','orraph@kku.ac.th','auchya@kku.ac.th','nadapo@kku.ac.th','suppat@kku.ac.th','chaijan@kku.ac.th','kasadu@kku.ac.th','nongkan@kku.ac.th','woramas@kku.ac.th','patrup@kku.ac.th','rattko@kku.ac.th','nuskab@kku.ac.th','piyawth@kku.ac.th','lamtch@kku.ac.th','rattis@kku.ac.th','kaniou@kku.ac.th','thanana@kku.ac.th','kwansu@kku.ac.th','lyuwan@kku.ac.th','thitmu@kku.ac.th','thitset@kku.ac.th','nipaku@kku.ac.th','pannee@kku.ac.th','prewbu@kku.ac.th','kanipan@kku.ac.th','kpatsa@kku.ac.th','nuttta@kku.ac.th','kwarun@kku.ac.th','poonwe@kku.ac.th','csupha@kku.ac.th','piamha@kku.ac.th','tippch@kku.ac.th','natnch@kku.ac.th','aurach@kku.ac.th','narudo@kku.ac.th','sasitho@kku.ac.th'];
+var API = window.API_URL || '';
+var selectedAmount = null;
+var busy = false;
+var historyRows = [];
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(x){ return String(x==null?'':x).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]; }); };
+
+function ptEmailAllowed(email){ var e = String(email||'').trim(); return PT_ALLOWED_EMAILS.indexOf(e) >= 0; }
+function chatLink(email){ return 'https://chat.google.com/dm/' + encodeURIComponent(String(email||'').trim()); }
+function nowParts(){ var d=new Date(), p=function(n){return String(n).padStart(2,'0');}; return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()), time:p(d.getHours())+':'+p(d.getMinutes())}; }
+function fmtDate(s){ var str=String(s||''), m=str.match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return esc(str||'-'); var d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3])); return isNaN(d)?esc(str):d.toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'}); }
+function showMsg(type, text){ var ok=$('ok'), er=$('err'); ok.style.display='none'; er.style.display='none'; if(!text) return; var el = type==='ok'?ok:er; el.textContent=text; el.style.display='block'; }
+function setBusy(v){ busy=!!v; var b=$('btn'); b.disabled=busy; b.classList.toggle('saving', busy); b.textContent = busy ? '⏳ กำลังส่งแจ้งเตือน...' : '📨 ส่งแจ้งเติมเงิน'; }
+
+function apiPost(fn,data){
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:fn,data:data})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if(!j.ok){ var e=new Error(j.error||'เกิดข้อผิดพลาด'); e.biz=1; throw e; } return j.result; });
+}
+function apiGet(fn,data){
+  var url = API + '?action=' + encodeURIComponent(fn) + '&data=' + encodeURIComponent(JSON.stringify(data||null)) + '&_=' + Date.now();
+  return fetch(url).then(function(r){ return r.json(); }).then(function(j){ if(!j.ok){ var e=new Error(j.error||'เกิดข้อผิดพลาด'); e.biz=1; throw e; } return j.result; });
+}
+function call(fn,arg){ var data = arg===undefined?null:arg; var read=['getDashboard','getItemList'].indexOf(fn)>=0; var p = read ? apiGet(fn,data) : apiPost(fn,data); return p; }
+
+function pickAmount(v,btn){ selectedAmount = v; Array.prototype.forEach.call(document.querySelectorAll('#amtGrid button'), function(b){ b.classList.toggle('on', Number(b.getAttribute('data-amt'))===Number(v)); }); if(btn) btn.classList.add('on'); }
+
+function loadDefaults(){
+  var now = nowParts();
+  $('date').value = now.date;
+  $('time').value = now.time;
+  try {
+    var last = JSON.parse(localStorage.getItem('printerTopupLast')||'{}') || {};
+    if(last.email) $('email').value = last.email;
+    if(last.requester) $('name').value = last.requester;
+  } catch(e) {}
+}
+
+function renderHistory(list){
+  historyRows = Array.isArray(list) ? list : [];
+  $('histMeta').textContent = historyRows.length ? ('ทั้งหมด ' + historyRows.length + ' รายการ (แสดงล่าสุด)') : 'ยังไม่มีประวัติ';
+  if(!historyRows.length){ $('hist').innerHTML = '<div class="empty">ยังไม่มีประวัติการแจ้งเติมเงิน Printer</div>'; return; }
+  var rows = historyRows.slice(0,100).map(function(x){
+    var em = String(x.Email||'').trim();
+    var link = em ? '<a class="link" href="'+esc(chatLink(em))+'" target="_blank" rel="noopener" title="เปิด Google Chat กับ '+esc(em)+'">'+esc(em)+'</a>' : '-';
+    var rem = (x.Remaining===''||x.Remaining===null||x.Remaining===undefined) ? '-' : (Number(x.Remaining).toLocaleString('th-TH') + ' บาท');
+    var when = fmtDate(x.Date) + (x.Time ? '<div class="muted">'+esc(x.Time)+' น.</div>' : '');
+    return '<tr>'
+      + '<td>'+when+'</td>'
+      + '<td>'+esc(x.Requester||'-')+'</td>'
+      + '<td>'+link+'</td>'
+      + '<td><b>'+Number(x.Amount||0).toLocaleString('th-TH')+' บาท</b></td>'
+      + '<td>'+rem+'</td>'
+      + '<td>'+esc(x.Note||'-')+'</td>'
+      + '</tr>';
+  }).join('');
+  $('hist').innerHTML = '<div style="overflow:auto"><table><thead><tr>'
+    + '<th>วันที่ / เวลา</th><th>ผู้ขอเติม</th><th>อีเมล (กดเพื่อเปิด Google Chat)</th><th>จำนวนเงินที่เติม</th><th>เงินคงเหลือ</th><th>หมายเหตุ</th>'
+    + '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function loadHistory(){
+  $('histMeta').textContent = 'กำลังโหลด...';
+  call('getDashboard', null).then(function(d){
+    var list = (d && d.printerTopups) ? d.printerTopups : [];
+    list = list.slice().sort(function(a,b){
+      var ka = String(a.CreatedAt|| (a.Date||'')+'T'+(a.Time||''));
+      var kb = String(b.CreatedAt|| (b.Date||'')+'T'+(b.Time||''));
+      return kb.localeCompare(ka);
+    });
+    renderHistory(list);
+  }).catch(function(e){
+    $('histMeta').textContent = 'โหลดไม่สำเร็จ';
+    $('hist').innerHTML = '<div class="empty" style="color:#b42318">โหลดประวัติไม่สำเร็จ: '+esc(e.message||e)+'</div>';
+  });
+}
+
+function submitTopup(){
+  if(busy) return;
+  showMsg('', '');
+  var email = String($('email').value||'').trim();
+  var name = String($('name').value||'').trim();
+  var remainingRaw = String($('remaining').value||'').trim();
+  var date = String($('date').value||'').trim();
+  var time = String($('time').value||'').trim();
+  var note = String($('note').value||'').trim();
+  var amount = Number(selectedAmount||0);
+
+  if(!email) return showMsg('err','กรุณากรอกอีเมลผู้ขอเติม');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg('err','รูปแบบอีเมลไม่ถูกต้อง');
+  if(!ptEmailAllowed(email)) return showMsg('err','อีเมลนี้ไม่มีสิทธิ์แจ้งเติมเงิน Printer');
+  if([500,1000,1500,2000].indexOf(amount) < 0) return showMsg('err','กรุณาเลือกจำนวนเงินที่เติม (500 / 1,000 / 1,500 / 2,000 บาท)');
+  if(remainingRaw !== '' && (isNaN(Number(remainingRaw)) || Number(remainingRaw) < 0)) return showMsg('err','จำนวนเงินคงเหลือต้องเป็นตัวเลขที่ไม่ติดลบ');
+  if(!date) return showMsg('err','กรุณาระบุวันที่');
+  if(!time) return showMsg('err','กรุณาระบุเวลา');
+
+  var payload = { Email: email, Requester: name, Amount: amount, Remaining: remainingRaw, Date: date, Time: time, Note: note };
+  try { localStorage.setItem('printerTopupLast', JSON.stringify({email: email, requester: name})); } catch(e) {}
+
+  setBusy(true);
+  call('recordPrinterTopup', payload).then(function(res){
+    var sent = !!(res && res.chatSent);
+    if(sent){
+      showMsg('ok', '✅ ส่งแจ้งเติมเงิน Printer เรียบร้อย และแจ้งเตือนไป Google Chat แล้ว');
+    } else {
+      showMsg('err', '⚠️ บันทึกข้อมูลแล้ว แต่ส่งแจ้งเตือนไป Google Chat ไม่สำเร็จ (ตรวจสอบ PRINTER_WEBHOOK_URL ใน chat-config.local.gs)');
+    }
+    selectedAmount = null;
+    Array.prototype.forEach.call(document.querySelectorAll('#amtGrid button'), function(b){ b.classList.remove('on'); });
+    $('remaining').value = '';
+    $('note').value = '';
+    var now = nowParts();
+    $('date').value = now.date;
+    $('time').value = now.time;
+    loadHistory();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }).catch(function(e){
+    showMsg('err', (e && e.message) ? e.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่');
+  }).finally(function(){ setBusy(false); });
+}
+
+loadDefaults();
+loadHistory();
+</script>
+</body></html>
