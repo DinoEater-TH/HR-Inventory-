@@ -9,7 +9,8 @@ const TABLES = {
   Inventory: ['ItemID','Code','Name','Category','Unit','Quantity','MinStock','Price','Location','Type','Status','UpdatedAt','Notes'],
   Transactions: ['TxnID','Date','Type','ItemID','Code','Name','Quantity','Unit','Requester','Department','Note','CreatedAt','BatchID','ReceivedStatus','ReceivedAt','ReceivedBy','Email'],
   Assets: ['AssetID','AssetCode','Name','Category','Department','Location','Responsible','Status','PurchaseDate','Cost','Note','UpdatedAt'],
-  AssetLoans: ['LoanID','AssetID','AssetCode','AssetName','Borrower','Department','Purpose','BorrowDate','DueDate','ConditionBefore','Status','ReturnDate','ReturnedComplete','ConditionAfter','Note','CreatedAt','UpdatedAt']
+  AssetLoans: ['LoanID','AssetID','AssetCode','AssetName','Borrower','Department','Purpose','BorrowDate','DueDate','ConditionBefore','Status','ReturnDate','ReturnedComplete','ConditionAfter','Note','CreatedAt','UpdatedAt'],
+  PrinterTopups: ['TopupID','Date','Time','Requester','Email','Amount','Remaining','Note','CreatedAt']
 };
 
 /* ===== Apps Script = API รับ–ส่งข้อมูลเท่านั้น (JSON) =====
@@ -69,6 +70,7 @@ function run_(action, data) {
     case 'recordTransaction': return recordTransaction(data || {});
     case 'recordBatch': return recordBatch(data || {});
     case 'recordWithdrawalBatch': return recordWithdrawalBatch(data || {});
+    case 'recordPrinterTopup': return recordPrinterTopup(data || {});
     case 'importItems': return importItems(data);
     case 'importItemsFromUrl': return importItemsFromUrl(data);
     case 'importItemsFromText': return importItemsFromText(data);
@@ -128,6 +130,132 @@ function notifyChatWithdrawal_(p) {
   }
   return false;
 }
+
+/* ===== Printer top-up notification ===== */
+function printerWebhookUrl_() {
+  try {
+    if (typeof PRINTER_WEBHOOK_URL === 'string' && PRINTER_WEBHOOK_URL.trim()) return PRINTER_WEBHOOK_URL.trim();
+  } catch (e) { /* ไม่มีไฟล์ config */ }
+  return '';
+}
+function escChat_(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function chatLinkForEmail_(email) {
+  return 'https://chat.google.com/dm/' + encodeURIComponent(String(email || '').trim());
+}
+function chatDateText_(s) {
+  try {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return Utilities.formatDate(d, 'Asia/Bangkok', 'dd MMM yyyy');
+    }
+  } catch (e) {}
+  return String(s || '-');
+}
+function notifyChatPrinterTopup_(p) {
+  var url = printerWebhookUrl_();
+  if (!url) { Logger.log('Chat: ไม่พบ PRINTER_WEBHOOK_URL — ข้ามการแจ้งเตือนเติมเงิน Printer'); return false; }
+  p = p || {};
+  var email = String(p.email || '').trim();
+  var requester = String(p.requester || '').trim();
+  var amountText = num_(p.amount).toLocaleString('en-US') + ' บาท';
+  var remText = String(p.remaining === undefined || p.remaining === null ? '' : p.remaining).trim();
+  var note = String(p.note || '').trim();
+  var dateText = chatDateText_(p.date);
+  var timeText = String(p.time || '').trim();
+  var link = chatLinkForEmail_(email);
+  var red = function (html) { return '<font color="#D93025">' + html + '</font>'; };
+
+  var lines = [];
+  lines.push('💰 จำนวนเงินที่เติม: ' + red('<b>' + escChat_(amountText) + '</b>'));
+  lines.push('📧 อีเมล: ' + red('<b><a href="' + escChat_(link) + '">' + escChat_(email) + '</a></b>'));
+  if (requester) lines.push('👤 ชื่อผู้ขอเติม: ' + red('<b>' + escChat_(requester) + '</b>'));
+  if (remText !== '') lines.push('💳 เงินคงเหลือ: ' + escChat_(num_(remText).toLocaleString('en-US') + ' บาท'));
+  if (note) lines.push('📝 หมายเหตุ: ' + escChat_(note));
+  lines.push('📅 วันที่: ' + escChat_(dateText));
+  lines.push('🕒 เวลา: ' + escChat_(timeText) + ' น.');
+  lines.push('เปิดแดชบอร์ด: <a href="https://dinoeater-th.github.io/HR-Inventory-/index.html">HR Inventory</a>');
+
+  var payload = {
+    cardsV2: [{
+      cardId: 'printerTopupCard',
+      card: {
+        header: { title: '🖨️ แจ้งเติมเงิน Printer' },
+        sections: [{
+          widgets: [
+            { textParagraph: { text: lines.join('<br>') } },
+            { buttonList: { buttons: [{ text: '💬 แชทกับผู้ขอเติม', onClick: { openLink: { url: link } } }] } }
+          ]
+        }]
+      }
+    }]
+  };
+  try {
+    var res = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json; charset=UTF-8',
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    var code = res ? res.getResponseCode() : 0;
+    if (code >= 200 && code < 300) return true;
+    Logger.log('Chat (Printer): ส่งการ์ดไม่สำเร็จ HTTP ' + code + ' ' + (res ? String(res.getContentText()).slice(0, 300) : ''));
+    // สำรอง: ถ้า Cards v2 ถูกปฏิเสธ ให้ส่งเป็นข้อความธรรมดา
+    var plain = ['🖨️ แจ้งเติมเงิน Printer', '💰 จำนวนเงินที่เติม: ' + amountText, '📧 อีเมล: ' + email + ' — ' + link];
+    if (requester) plain.push('👤 ชื่อผู้ขอเติม: ' + requester);
+    if (remText !== '') plain.push('💳 เงินคงเหลือ: ' + remText + ' บาท');
+    if (note) plain.push('📝 หมายเหตุ: ' + note);
+    plain.push('📅 วันที่: ' + dateText);
+    plain.push('🕒 เวลา: ' + timeText + ' น.');
+    var res2 = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json; charset=UTF-8',
+      payload: JSON.stringify({ text: plain.join('\n') }),
+      muteHttpExceptions: true
+    });
+    var code2 = res2 ? res2.getResponseCode() : 0;
+    if (code2 >= 200 && code2 < 300) return true;
+    Logger.log('Chat (Printer): fallback ส่งไม่สำเร็จ HTTP ' + code2);
+  } catch (err) {
+    Logger.log('Chat (Printer): ส่งไม่สำเร็จ ' + String((err && err.message) || err));
+  }
+  return false;
+}
+function recordPrinterTopup(p) {
+  setup();
+  p = p || {};
+  const email = String(p.Email || '').trim();
+  if (!email) throw Error('กรุณากรอกอีเมลผู้ขอเติม');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('รูปแบบอีเมลไม่ถูกต้อง');
+  const amount = num_(p.Amount);
+  const allowed = [500, 1000, 1500, 2000];
+  if (allowed.indexOf(amount) < 0) throw Error('กรุณาเลือกจำนวนเงินที่เติม (500 / 1,000 / 1,500 / 2,000 บาท)');
+  const requester = String(p.Requester || '').trim();
+  const rawRem = p.Remaining === undefined || p.Remaining === null ? '' : String(p.Remaining).trim();
+  let remaining = '';
+  if (rawRem !== '') {
+    const rem = Number(rawRem);
+    if (isNaN(rem) || rem < 0) throw Error('จำนวนเงินคงเหลือต้องเป็นตัวเลขไม่ติดลบ');
+    remaining = rem;
+  }
+  const note = String(p.Note || '').trim();
+  const now = new Date();
+  const tz = 'Asia/Bangkok';
+  let date = String(p.Date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  let time = String(p.Time || '').trim();
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) time = Utilities.formatDate(now, tz, 'HH:mm');
+  const rec = { TopupID: id_('PT'), Date: date, Time: time, Requester: requester, Email: email, Amount: amount, Remaining: remaining, Note: note, CreatedAt: now };
+  append_('PrinterTopups', rec);
+  const sent = notifyChatPrinterTopup_({ date: date, time: time, requester: requester, email: email, amount: amount, remaining: remaining, note: note });
+  const dash = getDashboard();
+  dash.chatSent = sent;
+  dash.topupId = rec.TopupID;
+  return dash;
+}
+
 // รับได้ทั้ง {id:'IT...'} และ 'IT...' (รองรับหน้าเว็บรุ่นเก่าที่ cache อยู่)
 function idOf_(data) {
   if (data === null || data === undefined) return '';
@@ -159,6 +287,8 @@ function setup() {
   normalizeAssetStatuses_();
   const assetSheet = sheet_('Assets');
   assetSheet.getRange(2, 2, Math.max(1, assetSheet.getMaxRows() - 1), 1).setNumberFormat('@');
+  const ptSheet = sheet_('PrinterTopups');
+  ptSheet.getRange(2, 2, Math.max(1, ptSheet.getMaxRows() - 1), 2).setNumberFormat('@');
   return 'พร้อมใช้งาน';
 }
 // เพิ่มคอลัมน์หัวตารางที่ยังไม่มี (รองรับชีตเดิมที่สร้างไว้ก่อนเพิ่มฟิลด์ใหม่)
@@ -243,7 +373,17 @@ function getDashboard() {
     wmap[k].Quantity+=num_(t.Quantity);
   });
   const withdrawStats=Object.keys(wmap).map(function(k){return wmap[k]}).sort(function(a,b){return b.Quantity-a.Quantity});
-  return json_({inventory,assets,assetLoans,transactions:tx.slice(-100).reverse(),low,categories:cats,withdrawStats,nextItemCode:nextCode_(inventory,'Code'),summary:{items:inventory.length,quantity:totalQty,value:totalValue,assets:assets.length,low:low.length}});
+  const printerTopups=rows_('PrinterTopups').slice(-200).reverse().map(function(x){
+    const tz='Asia/Bangkok';
+    let d=x.Date;
+    if(d instanceof Date) d=Utilities.formatDate(d,tz,'yyyy-MM-dd');
+    else { const m=String(d||'').match(/^(\d{4}-\d{2}-\d{2})/); d=m?m[1]:String(d||''); }
+    let tm=x.Time;
+    if(tm instanceof Date) tm=Utilities.formatDate(tm,tz,'HH:mm');
+    else { const m=String(tm||'').match(/(\d{2}:\d{2})/); tm=m?m[1]:String(tm||''); }
+    return Object.assign({},x,{Date:d,Time:tm});
+  });
+  return json_({inventory,assets,assetLoans,transactions:tx.slice(-100).reverse(),low,categories:cats,withdrawStats,printerTopups,nextItemCode:nextCode_(inventory,'Code'),summary:{items:inventory.length,quantity:totalQty,value:totalValue,assets:assets.length,low:low.length}});
 }
 // ประวัติการเบิก–รับเข้า: จัดกลุ่มเป็น "ครั้ง/ใบ" พร้อมรายการพัสดุในแต่ละครั้ง
 function getTransactionHistory(p) {
@@ -668,4 +808,4 @@ function parseCsv_(text) {
 }
 
 // นำข้อมูลจากแท็บเดิมเข้าคลังครั้งแรก หากพบหัวตารางภาษาไทย/อังกฤษที่รู้จัก
-function importExisting_() { const target=sheet_('Inventory'); if(target.getLastRow()>1)return; const skip=['Inventory','Transactions','Assets','Settings']; const source=ss_().getSheets().find(s=>skip.indexOf(s.getName())<0&&s.getLastRow()>1); if(!source)return; const v=source.getDataRange().getValues(), h=v[0].map(x=>String(x).trim().toLowerCase()); const col=(names)=>{for(const n of names){const i=h.indexOf(n.toLowerCase());if(i>=0)return i;}return -1;}; const name=col(['name','รายการ','ชื่อรายการ','ชื่อพัสดุ']), qty=col(['quantity','จำนวน','คงเหลือ','ยอดคงเหลือ']); if(name<0||qty<0)return; const code=col(['code','รหัส','รหัสพัสดุ']),cat=col(['category','หมวดหมู่','ประเภท']),unit=col(['unit','หน่วย']),price=col(['price','ราคา','ราคาต่อหน่วย']),loc=col(['location','สถานที่','จุดเก็บ']); v.slice(1).forEach(r=>{if(!r[name])return;append_('Inventory',{ItemID:id_('IT'),Code:code<0?'':r[code],Name:r[name],Category:cat<0?'อื่นๆ':r[cat],Unit:unit<0?'ชิ้น':r[unit],Quantity:num_(r[qty]),MinStock:5,Price:price<0?0:num_(r[price]),Location:loc<0?'':r[loc],Type:'พัสดุ',Status:'ใช้งาน',UpdatedAt:new Date(),Notes:''});}); }
+function importExisting_() { const target=sheet_('Inventory'); if(target.getLastRow()>1)return; const skip=['Inventory','Transactions','Assets','Settings','PrinterTopups']; const source=ss_().getSheets().find(s=>skip.indexOf(s.getName())<0&&s.getLastRow()>1); if(!source)return; const v=source.getDataRange().getValues(), h=v[0].map(x=>String(x).trim().toLowerCase()); const col=(names)=>{for(const n of names){const i=h.indexOf(n.toLowerCase());if(i>=0)return i;}return -1;}; const name=col(['name','รายการ','ชื่อรายการ','ชื่อพัสดุ']), qty=col(['quantity','จำนวน','คงเหลือ','ยอดคงเหลือ']); if(name<0||qty<0)return; const code=col(['code','รหัส','รหัสพัสดุ']),cat=col(['category','หมวดหมู่','ประเภท']),unit=col(['unit','หน่วย']),price=col(['price','ราคา','ราคาต่อหน่วย']),loc=col(['location','สถานที่','จุดเก็บ']); v.slice(1).forEach(r=>{if(!r[name])return;append_('Inventory',{ItemID:id_('IT'),Code:code<0?'':r[code],Name:r[name],Category:cat<0?'อื่นๆ':r[cat],Unit:unit<0?'ชิ้น':r[unit],Quantity:num_(r[qty]),MinStock:5,Price:price<0?0:num_(r[price]),Location:loc<0?'':r[loc],Type:'พัสดุ',Status:'ใช้งาน',UpdatedAt:new Date(),Notes:''});}); }

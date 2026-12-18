@@ -33,7 +33,7 @@ appsscript.json  สิทธิ์สคริปต์ (สเปรดชี�
 index.html       หน้าแดชบอร์ดผู้ดูแล (static)
 withdraw.html    หน้าเบิกของ (static)
 config.js        เก็บ URL ของ API — แก้ที่เดียวเมื่อ deploy ใหม่
-chat-config.local.gs  เก็บ Webhook URL ของ Google Chat (ไฟล์ลับ อยู่ใน .gitignore — ห้าม commit)
+chat-config.local.gs  เก็บ Webhook URL ของ Google Chat (`CHAT_WEBHOOK_URL` และ `PRINTER_WEBHOOK_URL`) — ไฟล์ลับ อยู่ใน .gitignore ห้าม commit
 README.md        ไฟล์นี้
 ```
 
@@ -45,8 +45,8 @@ README.md        ไฟล์นี้
 - **สำรองเมื่อ CORS มีปัญหา (GET + JSONP):** `?action=...&callback=myFunc`
 
 action ที่รองรับ: `getDashboard, getItemList, getNextItemCode, getNextAssetCode, saveItem, deleteItem,
-saveAsset, deleteAsset, recordTransaction, recordBatch, recordWithdrawalBatch, importItems, importItemsFromUrl,
-importItemsFromText, setup`
+saveAsset, deleteAsset, recordTransaction, recordBatch, recordWithdrawalBatch, recordPrinterTopup, importItems,
+importItemsFromUrl, importItemsFromText, setup`
 
 ตอบกลับเป็น JSON รูปแบบ `{ "ok": true, "result": ... }` หรือ `{ "ok": false, "error": "..." }`
 
@@ -75,6 +75,18 @@ git add -A ; git commit -m "..." ; git push
 (ตัดแสดงผลไม่เกิน 20 รายการแรกต่อข้อความ)
 อีเมลที่กรอกจะถูกเก็บในคอลัมน์ `Email` ของแท็บ `Transactions` ด้วย (ระบบ `setup()` จะเพิ่มคอลัมน์ให้เอง)
 
+## แจ้งเติมเงิน Printer
+ปุ่ม **🖨️ แจ้งเติมเงิน Printer** บนหัวเว็บแดชบอร์ด เปิดฟอร์มแจ้งเติมเงิน Printer และแสดงประวัติการเติมเงินย้อนหลัง
+
+- ฟิลด์: **อีเมลผู้ขอเติม (บังคับ + ตรวจรูปแบบ)**, ชื่อผู้ขอเติม (ไม่บังคับ), **จำนวนเงินที่เติม (บังคับ เลือก 500 / 1,000 / 1,500 / 2,000 บาท)**, เงินเหลือเท่าไหร่ (ไม่บังคับ), วันที่ + เวลา (ค่าเริ่มต้นเป็นเวลาปัจจุบัน แก้ไขได้), หมายเหตุ (ไม่บังคับ)
+- บันทึกประวัติลงแท็บ **`PrinterTopups`** แยกจากประวัติการยืม–คืนครุภัณฑ์ (`AssetLoans`) โดยสิ้นเชิง
+  คอลัมน์: `TopupID, Date, Time, Requester, Email, Amount, Remaining, Note, CreatedAt` (`Date` / `Time` เก็บเป็นข้อความ `yyyy-MM-dd` / `HH:mm`)
+- ส่งข้อความแจ้งเตือนไป Google Chat Space ที่ webhook `PRINTER_WEBHOOK_URL` ชี้อยู่ (เก็บใน `chat-config.local.gs` เช่นเดียวกับ `CHAT_WEBHOOK_URL`)
+  ข้อความเป็นการ์ด (Cards v2) แสดง **จำนวนเงินที่เติม / อีเมล / ชื่อผู้ขอเติม** เป็นตัวอักษรสีแดง, เงินคงเหลือ, วันที่, เวลา, หมายเหตุ
+- คลิกที่ **อีเมลผู้ขอเติม** (ในข้อความ Chat หรือในตารางประวัติ) หรือปุ่ม **💬 แชทกับผู้ขอเติม** → เปิด `https://chat.google.com/dm/<email>` เพื่อสนทนากับผู้ขอใน Google Chat
+  (หาก Google Chat ไม่รองรับลิงก์รูปแบบนี้ จะต้องเปลี่ยนเป็น fallback เช่น `mailto:` / mention)
+- ถ้าส่ง Chat ไม่สำเร็จ ระบบยังบันทึกประวัติลงชีตให้ และแจ้งเตือนบนหน้าเว็บ (ปุ่มจะแสดง “บันทึกแล้ว (ส่ง Chat ไม่สำเร็จ)”)
+
 ## ข้อมูล
 ผูกกับ Google Spreadsheet ID `11voKZ1nFezcgt5Jz2SaBNs4-th7V7xrNKZ2fkz1Fsqo`
-(แท็บ `Inventory`, `Transactions`, `Assets`, `Settings` ถูกสร้างอัตโนมัติ)
+(แท็บ `Inventory`, `Transactions`, `Assets`, `Settings`, `PrinterTopups` ถูกสร้างอัตโนมัติ)
