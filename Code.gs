@@ -67,6 +67,7 @@ function run_(action, data) {
     case 'borrowAsset': return borrowAsset(data || {});
     case 'returnAsset': return returnAsset(data || {});
     case 'deleteAssetLoan': return deleteAssetLoan(idOf_(data));
+    case 'deletePrinterTopup': return deletePrinterTopup(idOf_(data));
     case 'recordTransaction': return recordTransaction(data || {});
     case 'recordBatch': return recordBatch(data || {});
     case 'recordWithdrawalBatch': return recordWithdrawalBatch(data || {});
@@ -749,6 +750,13 @@ function returnAsset(p) {
   });
   const nextStatus = condAfter.indexOf('ชำรุด')>=0 ? 'ชำรุด' : 'ว่าง';
   try { update_('Assets','AssetID',loan.AssetID,{Status:nextStatus,UpdatedAt:now}); } catch(_){}
+  return getDashboard();
+}
+function deletePrinterTopup(id) {
+  setup();
+  const r=findRow_('PrinterTopups','TopupID',id);
+  if(r<0)throw Error('ไม่พบข้อมูลการเติมเงิน Printer');
+  sheet_('PrinterTopups').deleteRow(r);
   return getDashboard();
 }
 function deleteAssetLoan(id) {
