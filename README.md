@@ -23,6 +23,7 @@
 - นำเข้ารายการจาก **ไฟล์ CSV** หรือ **ลิงก์** (Google Sheet / CSV)
 - หน้าเบิกของแยกเฉพาะ: **เลือกได้หลายรายการต่อครั้ง**, บันทึกแล้วขึ้น **หน้าต่างใบเบิก**,
   ปุ่มเบิก **ห้ามกดซ้ำ**, สต็อก **ตัดแบบ realtime**, ไม่มีช่องรับเข้า และไม่เห็นข้อมูลฝั่งจัดการคลัง
+- แจ้งเติมเงิน Printer จากปุ่ม **🖨️ แจ้งเติมเงิน Printer** (ฟอร์มบังคับอีเมล + เลือกจำนวน 500/1,000/1,500/2,000) และส่งข้อความแจ้งเตือนไป Google Chat (การ์ด Cards v2 พร้อมลิงก์อีเมล) พร้อมประวัติแยกในแท็บ `PrinterTopups`
 
 ## โครงสร้างไฟล์
 ```
@@ -45,8 +46,8 @@ README.md        ไฟล์นี้
 - **สำรองเมื่อ CORS มีปัญหา (GET + JSONP):** `?action=...&callback=myFunc`
 
 action ที่รองรับ: `getDashboard, getItemList, getNextItemCode, getNextAssetCode, saveItem, deleteItem,
-saveAsset, deleteAsset, recordTransaction, recordBatch, recordWithdrawalBatch, recordPrinterTopup, importItems,
-importItemsFromUrl, importItemsFromText, setup`
+saveAsset, deleteAsset, recordTransaction, recordBatch, recordWithdrawalBatch, recordPrinterTopup, deletePrinterTopup,
+importItems, importItemsFromUrl, importItemsFromText, setup`
 
 ตอบกลับเป็น JSON รูปแบบ `{ "ok": true, "result": ... }` หรือ `{ "ok": false, "error": "..." }`
 
