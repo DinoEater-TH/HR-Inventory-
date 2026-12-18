@@ -5,6 +5,7 @@ const SPREADSHEET_ID = '11voKZ1nFezcgt5Jz2SaBNs4-th7V7xrNKZ2fkz1Fsqo';
 const CATEGORIES = ['กระดาษ','อุปกรณ์เขียนและลบ','แฟ้มและซอง','อุปกรณ์หนีบและเย็บ','กาวและเทป','อุปกรณ์ตัดและวัด','ตรายางและหมึก','ไอทีและอิเล็กทรอนิกส์','สมุดและเบ็ดเตล็ด','อุปกรณ์จัดเก็บเอกสาร','อื่นๆ'];
 // สถานะครุภัณฑ์ที่อนุญาต (ต้องมีแค่ 4 ค่านี้เท่านั้น)
 const ASSET_STATUSES = ['ว่าง','ยืม','ชำรุด','จำหน่าย'];
+const PT_ALLOWED_EMAILS = ['satkae@kku.ac.th','smanoo@kku.ac.th','bnichapa@kku.ac.th','ratcin@kku.ac.th','wanwti@kku.ac.th','pumisa@kku.ac.th','nongas@kku.ac.th','emchob@kku.ac.th','waruku@kku.ac.th','pongka@kku.ac.th','orraph@kku.ac.th','auchya@kku.ac.th','nadapo@kku.ac.th','suppat@kku.ac.th','chaijan@kku.ac.th','kasadu@kku.ac.th','nongkan@kku.ac.th','woramas@kku.ac.th','patrup@kku.ac.th','rattko@kku.ac.th','nuskab@kku.ac.th','piyawth@kku.ac.th','lamtch@kku.ac.th','rattis@kku.ac.th','kaniou@kku.ac.th','thanana@kku.ac.th','kwansu@kku.ac.th','lyuwan@kku.ac.th','thitmu@kku.ac.th','thitset@kku.ac.th','nipaku@kku.ac.th','pannee@kku.ac.th','prewbu@kku.ac.th','kanipan@kku.ac.th','kpatsa@kku.ac.th','nuttta@kku.ac.th','kwarun@kku.ac.th','poonwe@kku.ac.th','csupha@kku.ac.th','piamha@kku.ac.th','tippch@kku.ac.th','natnch@kku.ac.th','aurach@kku.ac.th','narudo@kku.ac.th','sasitho@kku.ac.th'];
 const TABLES = {
   Inventory: ['ItemID','Code','Name','Category','Unit','Quantity','MinStock','Price','Location','Type','Status','UpdatedAt','Notes'],
   Transactions: ['TxnID','Date','Type','ItemID','Code','Name','Quantity','Unit','Requester','Department','Note','CreatedAt','BatchID','ReceivedStatus','ReceivedAt','ReceivedBy','Email'],
@@ -229,6 +230,7 @@ function recordPrinterTopup(p) {
   const email = String(p.Email || '').trim();
   if (!email) throw Error('กรุณากรอกอีเมลผู้ขอเติม');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('รูปแบบอีเมลไม่ถูกต้อง');
+  if (PT_ALLOWED_EMAILS.indexOf(email) < 0) throw Error('อีเมลนี้ไม่มีสิทธิ์แจ้งเติมเงิน Printer');
   const amount = num_(p.Amount);
   const allowed = [500, 1000, 1500, 2000];
   if (allowed.indexOf(amount) < 0) throw Error('กรุณาเลือกจำนวนเงินที่เติม (500 / 1,000 / 1,500 / 2,000 บาท)');
