@@ -84,7 +84,8 @@ git add -A ; git commit -m "..." ; git push
   คอลัมน์: `TopupID, Date, Time, Requester, Email, Amount, Remaining, Note, CreatedAt` (`Date` / `Time` เก็บเป็นข้อความ `yyyy-MM-dd` / `HH:mm`)
 - ส่งข้อความแจ้งเตือนไป Google Chat Space ที่ webhook `PRINTER_WEBHOOK_URL` ชี้อยู่ (เก็บใน `chat-config.local.gs` เช่นเดียวกับ `CHAT_WEBHOOK_URL`)
   ข้อความเป็นการ์ด (Cards v2) แสดง **จำนวนเงินที่เติม / อีเมล / ชื่อผู้ขอเติม** เป็นตัวอักษรสีแดง, เงินคงเหลือ, วันที่, เวลา, หมายเหตุ
-- คลิกที่ **อีเมลผู้ขอเติม** (ในข้อความ Chat หรือในตารางประวัติ) หรือปุ่ม **💬 แชทกับผู้ขอเติม** → เปิด `https://chat.google.com/dm/<email>` เพื่อสนทนากับผู้ขอใน Google Chat
+- คลิกที่ **อีเมลผู้ขอเติม** (ในข้อความ Chat หรือในตารางประวัติ) → เปิด `https://chat.google.com/dm/<email>` เพื่อสนทนากับผู้ขอใน Google Chat
+  (ปุ่มในการ์ดไม่ใช้งานได้ เพราะข้อความแจ้งเตือนถูกส่งผ่าน incoming webhook เป็น one-way)
   (ลิงก์นี้ต้องอยู่บนเครื่องที่ล็อกอินเข้าสู่ Google Chat; ถ้าไม่สนับสนุนเงื่อนไขนี้ แนะนำ fallback เช่น `mailto:` / mention)
 - ถ้าส่ง Chat ไม่สำเร็จ ระบบยังบันทึกประวัติลงชีตให้ และแจ้งเตือนบนหน้าเว็บ (ปุ่มจะแสดง “บันทึกแล้ว (ส่ง Chat ไม่สำเร็จ)”)
 

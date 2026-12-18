@@ -186,8 +186,7 @@ function notifyChatPrinterTopup_(p) {
         header: { title: '🖨️ แจ้งเติมเงิน Printer' },
         sections: [{
           widgets: [
-            { textParagraph: { text: lines.join('<br>') } },
-            { buttonList: { buttons: [{ text: '💬 แชทกับผู้ขอเติม', onClick: { openLink: { url: link } } }] } }
+            { textParagraph: { text: lines.join('<br>') } }
           ]
         }]
       }
