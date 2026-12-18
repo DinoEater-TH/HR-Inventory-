@@ -6,12 +6,15 @@ const CATEGORIES = ['กระดาษ','อุปกรณ์เขียน�
 // สถานะครุภัณฑ์ที่อนุญาต (ต้องมีแค่ 4 ค่านี้เท่านั้น)
 const ASSET_STATUSES = ['ว่าง','ยืม','ชำรุด','จำหน่าย'];
 const PT_ALLOWED_EMAILS = ['satkae@kku.ac.th','smanoo@kku.ac.th','bnichapa@kku.ac.th','ratcin@kku.ac.th','wanwti@kku.ac.th','pumisa@kku.ac.th','nongas@kku.ac.th','emchob@kku.ac.th','waruku@kku.ac.th','pongka@kku.ac.th','orraph@kku.ac.th','auchya@kku.ac.th','nadapo@kku.ac.th','suppat@kku.ac.th','chaijan@kku.ac.th','kasadu@kku.ac.th','nongkan@kku.ac.th','woramas@kku.ac.th','patrup@kku.ac.th','rattko@kku.ac.th','nuskab@kku.ac.th','piyawth@kku.ac.th','lamtch@kku.ac.th','rattis@kku.ac.th','kaniou@kku.ac.th','thanana@kku.ac.th','kwansu@kku.ac.th','lyuwan@kku.ac.th','thitmu@kku.ac.th','thitset@kku.ac.th','nipaku@kku.ac.th','pannee@kku.ac.th','prewbu@kku.ac.th','kanipan@kku.ac.th','kpatsa@kku.ac.th','nuttta@kku.ac.th','kwarun@kku.ac.th','poonwe@kku.ac.th','csupha@kku.ac.th','piamha@kku.ac.th','tippch@kku.ac.th','natnch@kku.ac.th','aurach@kku.ac.th','narudo@kku.ac.th','sasitho@kku.ac.th'];
+// อีเมลที่อนุญาตให้เข้าใช้งานหน้าแดชบอร์ด (index.html)
+const DASHBOARD_ALLOWED_EMAILS = ['smanoo@kku.ac.th','ratcin@kku.ac.th','pongka@kku.ac.th'];
 const TABLES = {
   Inventory: ['ItemID','Code','Name','Category','Unit','Quantity','MinStock','Price','Location','Type','Status','UpdatedAt','Notes'],
   Transactions: ['TxnID','Date','Type','ItemID','Code','Name','Quantity','Unit','Requester','Department','Note','CreatedAt','BatchID','ReceivedStatus','ReceivedAt','ReceivedBy','Email'],
   Assets: ['AssetID','AssetCode','Name','Category','Department','Location','Responsible','Status','PurchaseDate','Cost','Note','UpdatedAt'],
   AssetLoans: ['LoanID','AssetID','AssetCode','AssetName','Borrower','Department','Purpose','BorrowDate','DueDate','ConditionBefore','Status','ReturnDate','ReturnedComplete','ConditionAfter','Note','CreatedAt','UpdatedAt'],
-  PrinterTopups: ['TopupID','Date','Time','Requester','Email','Amount','Remaining','Note','CreatedAt']
+  PrinterTopups: ['TopupID','Date','Time','Requester','Email','Amount','Remaining','Note','CreatedAt'],
+  AccessLog: ['LogID','DateTime','Email','IP','Page','UserAgent']
 };
 
 /* ===== Apps Script = API รับ–ส่งข้อมูลเท่านั้น (JSON) =====
@@ -72,6 +75,7 @@ function run_(action, data) {
     case 'recordTransaction': return recordTransaction(data || {});
     case 'recordBatch': return recordBatch(data || {});
     case 'recordWithdrawalBatch': return recordWithdrawalBatch(data || {});
+    case 'recordDashboardAccess': return recordDashboardAccess(data || {});
     case 'recordPrinterTopup': return recordPrinterTopup(data || {});
     case 'importItems': return importItems(data);
     case 'importItemsFromUrl': return importItemsFromUrl(data);
@@ -223,6 +227,32 @@ function notifyChatPrinterTopup_(p) {
     Logger.log('Chat (Printer): ส่งไม่สำเร็จ ' + String((err && err.message) || err));
   }
   return false;
+}
+
+
+function recordDashboardAccess(p) {
+  setup();
+  p = p || {};
+  const email = String(p.Email || '').trim().toLowerCase();
+  if (!email) throw Error('กรุณากรอกอีเมล');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('รูปแบบอีเมลไม่ถูกต้อง');
+  const allowed = DASHBOARD_ALLOWED_EMAILS.indexOf(email) >= 0;
+  const ip = String(p.IP || '').trim().slice(0, 100);
+  const page = String(p.Page || 'index.html').trim().slice(0, 100);
+  const ua = String(p.UserAgent || '').trim().slice(0, 300);
+  const now = new Date();
+  const tz = Session.getScriptTimeZone() || 'Asia/Bangkok';
+  const dt = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm:ss');
+  append_('AccessLog', {
+    LogID: id_('AL'),
+    DateTime: dt,
+    Email: email,
+    IP: ip || '-',
+    Page: page,
+    UserAgent: ua
+  });
+  if (!allowed) throw Error('อีเมลนี้ไม่มีสิทธิ์เข้าใช้งานหน้านี้');
+  return { ok: true, allowed: true, email: email };
 }
 function recordPrinterTopup(p) {
   setup();

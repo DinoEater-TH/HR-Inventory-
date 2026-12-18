@@ -427,9 +427,36 @@ textarea{resize:vertical;min-height:64px}
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+/* ===== Dashboard access gate ===== */
+.gate{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(42,29,23,.58);backdrop-filter:blur(4px)}
+.gate.on{display:flex}
+.gate-box{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:28px 24px 24px;box-shadow:0 28px 70px -24px rgba(0,0,0,.45);border:1px solid #ecd9cf}
+.gate-badge{display:inline-flex;align-items:center;gap:8px;background:#fff4ec;color:#8c3521;border:1px solid #f2d8c9;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;margin-bottom:12px}
+.gate-box h2{margin:0 0 6px;font-size:24px;line-height:1.2;color:#3d1a11}
+.gate-box p{margin:0 0 16px;color:#7a6a61;font-size:13px}
+.gate-box label{display:block;font-size:12px;color:#64748b;margin:0 0 6px;font-weight:600}
+.gate-box input{width:100%;border:1px solid #d4dbe8;border-radius:10px;padding:12px 13px;font-size:15px;background:#fff}
+.gate-box input:focus{outline:none;border-color:#d1603d;box-shadow:0 0 0 4px rgba(209,96,61,.1)}
+.gate-box button{width:100%;margin-top:14px;border:0;border-radius:10px;background:linear-gradient(135deg,#b44830,#d1603d);color:#fff;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer}
+.gate-box button:disabled{opacity:.7;cursor:not-allowed}
+.gate-err{display:none;margin-top:10px;background:#fdecea;border:1px solid #f5c2c0;color:#b42318;border-radius:10px;padding:10px 12px;font-size:13px}
+.gate-note{margin-top:12px;font-size:11px;color:#8a97a6;text-align:center}
 </style>
 </head>
 <body>
+<div class="gate on" id="gateOverlay" aria-hidden="false">
+  <div class="gate-box" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="gate-badge">🔒 เฉพาะผู้ดูแล</div>
+    <h2 id="gateTitle">เข้าสู่หน้าแดชบอร์ด</h2>
+    <p>กรุณากรอกอีเมลเพื่อยืนยันสิทธิ์ก่อนใช้งานเมนูในหน้านี้</p>
+    <label for="gateEmail">อีเมล</label>
+    <input id="gateEmail" type="email" placeholder="name@kku.ac.th" autocomplete="email">
+    <div class="gate-err" id="gateErr"></div>
+    <button id="gateBtn" type="button" onclick="submitDashboardGate()">ยืนยันเข้าใช้งาน</button>
+    <div class="gate-note">ระบบจะบันทึกประวัติการเข้าใช้งาน</div>
+  </div>
+</div>
 <header>
   <div class="brand">
     <img class="logo" src="assets/logo.png" alt="โลโก้กองทรัพยากรบุคคล">
@@ -1124,5 +1151,81 @@ function savePrinterTopup(){if(svBusy)return;var email=$('ptEmail').value.trim()
   if (modal) modal.addEventListener('mousedown', function (e) { if (e.target === modal) closeDetail(); });
 })();
 </script>
-</body>
+
+<script>
+(function(){
+  var ALLOWED = ['smanoo@kku.ac.th','ratcin@kku.ac.th','pongka@kku.ac.th'];
+  var KEY = 'hr_dash_auth_email';
+  function getApi(){ return window.API_URL || ''; }
+  function showGate(){ var g=document.getElementById('gateOverlay'); if(g){ g.classList.add('on'); g.setAttribute('aria-hidden','false'); } document.body.style.overflow='hidden'; }
+  function hideGate(){ var g=document.getElementById('gateOverlay'); if(g){ g.classList.remove('on'); g.setAttribute('aria-hidden','true'); } document.body.style.overflow=''; }
+  function setErr(msg){ var el=document.getElementById('gateErr'); if(!el) return; el.textContent=msg||''; el.style.display=msg?'block':'none'; }
+  function isAllowed(email){ return ALLOWED.indexOf(String(email||'').trim().toLowerCase()) >= 0; }
+  async function getClientIp(){
+    try {
+      var ctrl = new AbortController();
+      var t = setTimeout(function(){ try{ctrl.abort();}catch(e){} }, 4000);
+      var r = await fetch('https://api.ipify.org?format=json', {signal: ctrl.signal});
+      clearTimeout(t);
+      var j = await r.json();
+      return String((j && j.ip) || '').trim();
+    } catch(e) { return ''; }
+  }
+  async function logAccess(email, ip){
+    try {
+      var api = getApi();
+      if(!api) return;
+      await fetch(api, {
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({ action:'recordDashboardAccess', data:{ Email: email, IP: ip || '', Page: 'index.html', UserAgent: navigator.userAgent || '' } })
+      });
+    } catch(e) { /* best effort */ }
+  }
+  window.submitDashboardGate = async function(){
+    setErr('');
+    var input = document.getElementById('gateEmail');
+    var btn = document.getElementById('gateBtn');
+    var email = String((input && input.value) || '').trim().toLowerCase();
+    if(!email){ setErr('กรุณากรอกอีเมล'); return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ setErr('รูปแบบอีเมลไม่ถูกต้อง'); return; }
+    if(!isAllowed(email)){ setErr('อีเมลนี้ไม่มีสิทธิ์เข้าใช้งานหน้านี้'); try{ var ip0 = await getClientIp(); await logAccess(email, ip0); }catch(e){} return; }
+    if(btn){ btn.disabled=true; btn.textContent='กำลังตรวจสอบ...'; }
+    var ip = await getClientIp();
+    try {
+      var api = getApi();
+      if(api){
+        var res = await fetch(api, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'recordDashboardAccess', data:{ Email: email, IP: ip || '', Page: 'index.html', UserAgent: navigator.userAgent || '' } }) });
+        var txt = await res.text();
+        var j = null; try{ j = JSON.parse(txt); }catch(e){}
+        if(!j || !j.ok){ var msg = (j && j.error) ? j.error : 'ไม่สามารถยืนยันสิทธิ์ได้'; setErr(msg); if(btn){ btn.disabled=false; btn.textContent='ยืนยันเข้าใช้งาน'; } return; }
+      }
+      try{ sessionStorage.setItem(KEY, email); }catch(e){}
+      hideGate();
+    } catch(e) {
+      setErr('เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่');
+      if(btn){ btn.disabled=false; btn.textContent='ยืนยันเข้าใช้งาน'; }
+      return;
+    }
+    if(btn){ btn.disabled=false; btn.textContent='ยืนยันเข้าใช้งาน'; }
+  };
+
+  document.addEventListener('DOMContentLoaded', function(){
+    var saved = '';
+    try{ saved = String(sessionStorage.getItem(KEY)||'').trim().toLowerCase(); }catch(e){}
+    if(saved && isAllowed(saved)){
+      hideGate();
+      // log visit on reload/session restore (best effort)
+      getClientIp().then(function(ip){ logAccess(saved, ip); });
+      return;
+    }
+    showGate();
+    var input = document.getElementById('gateEmail');
+    if(input){
+      input.addEventListener('keydown', function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); window.submitDashboardGate(); } });
+      setTimeout(function(){ try{ input.focus(); }catch(e){} }, 60);
+    }
+  });
+})();
+</script></body>
 </html>
